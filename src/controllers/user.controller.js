@@ -2,6 +2,7 @@ import { asynceHandler } from "../utils/asyncHandler.js";
 import {ApiError} from "../utils/ApiError.js";
 import {User} from "../models/user.model.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { ApiResponse } from "../utils/ApiResponse.js";
 
 const registerUser = asynceHandler( async (req, res) => {
 
@@ -16,7 +17,6 @@ const registerUser = asynceHandler( async (req, res) => {
     //return response
 
     const {username,fullName,password,email} = req.body
-    console.log("email: ",email);
 
     if( 
         [username,fullName,password,email].some((field) => field?.trim() === "")
@@ -24,7 +24,7 @@ const registerUser = asynceHandler( async (req, res) => {
         throw new ApiError(400,"All fields are required");
     }
 
-    const existedUser = User.findOne({
+    const existedUser = await User.findOne({
         $or:[{ username },{ email }]
     })
 
@@ -32,16 +32,25 @@ const registerUser = asynceHandler( async (req, res) => {
         throw new ApiError(409, "user with username and email already existed")
     }
 
-    const avatarLocalPath = req.files?.avatar[0]?.path;
-    const coverImgLocalPath = req.files?.coverImg[0]?.path;
+    const avatarLocalPath = req.files?.avatar[0]?.path;   // ?. -> optional chaining (it return undefined instead of error if variable have null or unefined)
+    // const coverImgLocalPath = req.files?.coverImg[0]?.path;
+
+    let coverImgLocalPath;
+    if(req.files && Array.isArray(req.files.coverImg) && req.files.coverImg.length > 0) {
+        coverImgLocalPath = req.files.coverImg[0].path
+    }
 
     if(!avatarLocalPath) {
         throw new ApiError(400, "Avatar file is required")
     }
 
     const avatar = await uploadOnCloudinary(avatarLocalPath);
-    const coverImg = await uploadOnCloudinary(coverImgLocalPath);
 
+    let coverImg;
+    if(coverImgLocalPath) {
+        coverImg = await uploadOnCloudinary(coverImgLocalPath);
+        
+    } 
     if (!avatar) {
         throw new ApiError(400, "Avatar is required");
     }
@@ -64,7 +73,7 @@ const registerUser = asynceHandler( async (req, res) => {
     }
 
     return res.status(201).json(
-        200,createdUser,"user registered successfully"
+        new ApiResponse(200,createdUser,"user registered successfully")
     )
 
 

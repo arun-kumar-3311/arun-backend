@@ -13,7 +13,8 @@ const uploadOnCloudinary = async function (localfilepath) {
         const response = await cloudinary.uploader.upload(localfilepath,{
         resource_type: "auto"
         })
-        console.log("file upload on cloudinary: ",response.url);
+        fs.unlinkSync(localfilepath)
+        // console.log("cloudinary response: ",response);
         return response
 
     } catch (error) {

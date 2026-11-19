@@ -5,7 +5,7 @@ import jwt from "jsonwebtoken"
 
 const userSchema = new mongoose.Schema(
     {
-        name: {
+        username: {
             type: String,
             required: true,
             unique: true,
@@ -52,7 +52,7 @@ const userSchema = new mongoose.Schema(
 userSchema.pre("save",async function(next) {
     if(!this.isModified("password")) return next();
     this.password = await bcrypt.hash(this.password,10)
-    next()
+    next
 })
 
 userSchema.methods.generateAccessToken = function() {

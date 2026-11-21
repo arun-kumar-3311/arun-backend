@@ -1,6 +1,13 @@
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+//cookie-parser is a middleware in express.js that reads cookies sent by the client(browser) and accessible to the backend
+//we use it bcz - express have not any built in middleware to read cookies
+//first we register it as app.use(cookieParser)
+//working -> firstly when user logged in we generate access or refresh token and send it to browser through cookie
+//            Then browser stored this cookie(access and refresh token)
+//            When user makes another request browser send saved cookie to the backend 
+//            Backend validate its access token
 
 const app = express();
 import helmet from "helmet";
@@ -31,11 +38,8 @@ app.use(cors({
 app.use(express.json({limit: "16kb"}))
 app.use(express.urlencoded({extended: true, limit: '16kb'}));
 app.use(express.static("public"));
-app.use(cookieParser())
+app.use(cookieParser()) //register the cookie-parser middleware
 
-app.get("/test-server", (req, res) => {
-    res.send("This is my Express server");
-});
 
 
 //import router

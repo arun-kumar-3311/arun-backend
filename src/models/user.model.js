@@ -49,14 +49,13 @@ const userSchema = new mongoose.Schema(
 )
 
 
-userSchema.pre("save",async function(next) {
-    if(!this.isModified("password")) return next();
-    this.password = await bcrypt.hash(this.password,10)
-    next
+userSchema.pre("save",async function() { //when we use async fucntion for middleware we don't need next() it automatically retruns a promise once it resolves it goes on another. if we use both we got error in this
+    if(!this.isModified("password")) return;
+    this.password = await bcrypt.hash(this.password,10);
 })
 
 userSchema.methods.generateAccessToken = function() {
-    jwt.sign(
+    return jwt.sign(
         {
             _id: this._id,
             email: this.email,
@@ -70,18 +69,20 @@ userSchema.methods.generateAccessToken = function() {
     )
 };
 userSchema.methods.generateRefreshToken = function() {
-    jwt.sign(
+    return jwt.sign(
         {
             _id: this._id
         },
-        process.env.REFRESH_TOKEN_SCERET,
+        process.env.REFRESH_TOKEN_SECRET,
         {
             expiresIn:process.env.REFRESH_TOKEN_EXPIRY
         }
     )
 }
 
-userSchema.methods.isPasswordCorrect = async function(password) {
+userSchema.methods.isPasswordCorrect = async function(password) {  //here methods is a custom instance  methods for a schema
+    // this method available for document create using userSchema
+    //note-> isPasswordCorrect is a method name give by programmer it may be different example : .passwordChecker
     return await bcrypt.compare(password,this.password)
 }
 

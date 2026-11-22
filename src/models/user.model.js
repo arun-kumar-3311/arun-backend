@@ -81,7 +81,7 @@ userSchema.methods.generateRefreshToken = function() {
 }
 
 userSchema.methods.isPasswordCorrect = async function(password) {  //here methods is a custom instance  methods for a schema
-    // this method available for document create using userSchema
+    // these method available for document create using userSchema
     //note-> isPasswordCorrect is a method name give by programmer it may be different example : .passwordChecker
     return await bcrypt.compare(password,this.password)
 }

@@ -1,6 +1,17 @@
 import {Router} from "express"
-import {loginUser, logoutUser, registerUser,refreshAccessToken,changeCurrentPassword,getCurrentUser,updateAccountDetails,updateUserAvatar,updateUserCoverImg} from "../controllers/user.controller.js"
-import {upload} from "../middlewares/multer.middleware.js"
+import {loginUser, 
+    logoutUser, 
+    registerUser,
+    refreshAccessToken,
+    changeCurrentPassword,
+    getCurrentUser,
+    updateAccountDetails,
+    updateUserAvatar,
+    updateUserCoverImg,
+    getUserChannelProfile,
+    getUserWatchHistory
+} from "../controllers/user.controller.js"
+import {upload} from "../middlewares/multer.middleware.js";
 import { authJWT } from "../middlewares/auth.middleware.js";
 
 
@@ -26,17 +37,19 @@ router.route("/login").post(loginUser)
 router.route("/logout").post(authJWT,logoutUser)
 router.route("/refresh-token").post(refreshAccessToken)
 router.route("/change-current-password").post(authJWT,changeCurrentPassword)
-router.route("/get-current-user").post(authJWT,getCurrentUser)
-router.route("/update-account-details").post(authJWT,updateAccountDetails)
-router.route("/update-user-avatar").post(
+router.route("/get-current-user").get(authJWT,getCurrentUser)
+router.route("/update-account-details").patch(authJWT,updateAccountDetails)
+router.route("/update-user-avatar").patch(
     authJWT,
     upload.single("avatar"),
     updateUserAvatar
 )
-router.route("/update-user-coverImg").post(
+router.route("/update-user-coverImg").patch(
     authJWT,
     upload.single("coverImg"),
     updateUserCoverImg
 )
+router.route("/get-user-channel-profile/:username").get(authJWT,getUserChannelProfile)
+router.route("/get-user-watch-history").get(authJWT,getUserWatchHistory)
 
 export default router

@@ -1,6 +1,6 @@
 import mongoose from "mongoose"
-import bcrypt from "bcryptjs"
-import jwt from "jsonwebtoken"
+import bcrypt from "bcryptjs"   //bcrypt is a password hashing library used to store safe password on database
+import jwt from "jsonwebtoken"   //jwt is a token authentication mechanism used to generate and verify token 
 
 
 const userSchema = new mongoose.Schema(
@@ -51,12 +51,12 @@ const userSchema = new mongoose.Schema(
 
 userSchema.pre("save",async function() { //when we use async fucntion for middleware we don't need next() it automatically retruns a promise once it resolves it goes on another. if we use both we got error in this
     if(!this.isModified("password")) return;
-    this.password = await bcrypt.hash(this.password,10);
+    this.password = await bcrypt.hash(this.password,10);   //this refers to the current document(user) being saved in database
 })
 
 userSchema.methods.generateAccessToken = function() {
-    return jwt.sign(
-        {
+    return jwt.sign(    //jwt.sign method is used to generate token
+        {                     
             _id: this._id,
             email: this.email,
             username: this.username,

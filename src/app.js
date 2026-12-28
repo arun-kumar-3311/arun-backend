@@ -1,5 +1,5 @@
 import express from "express";
-import cors from "cors";
+import cors from "cors";  //cors(cross Oringin Resource Sharing) with help of this backend allow which request from fronted are allow 
 import cookieParser from "cookie-parser";
 //cookie-parser is a middleware in express.js that reads cookies sent by the client(browser) and accessible to the backend
 //we use it bcz - express have not any built in middleware to read cookies
@@ -10,9 +10,9 @@ import cookieParser from "cookie-parser";
 //            Backend validate its access token
 
 const app = express();
+
+
 import helmet from "helmet";
-
-
 app.use(
     helmet({
         contentSecurityPolicy: {
@@ -37,7 +37,7 @@ app.use(cors({
 
 app.use(express.json({limit: "16kb"}))
 app.use(express.urlencoded({extended: true, limit: '16kb'}));
-app.use(express.static("public"));
+app.use(express.static("public")); // it stores the static files in public folder
 app.use(cookieParser()) //register the cookie-parser middleware
 
 

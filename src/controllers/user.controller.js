@@ -3,7 +3,8 @@ import {ApiError} from "../utils/ApiError.js";
 import {User} from "../models/user.model.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
-import jwt from "jsonwebtoken"
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 
 
 const generateAccessAndRefreshToken = async (userId) => {
@@ -73,7 +74,7 @@ const registerUser = asynceHandler( async (req, res) => {
         throw new ApiError(400, "Avatar is required");
     }
     
-    const user = await User.create({
+    const user = await User.create({  //it create a document and save it to the mongodb we don't need to save(.save()) explicitly
         fullName,
         avatar: avatar.url,
         coverImg: coverImg?.url || "",
@@ -114,7 +115,7 @@ const loginUser = asynceHandler( async (req,res) => {
     const user = await User.findOne({
         $or: [{username},{email}]
     })
-    if(!user) {
+    if(!user) {  //here user is a document
         throw new ApiError(404,"user does not exist")
     }
 
@@ -127,7 +128,7 @@ const loginUser = asynceHandler( async (req,res) => {
     const {accessToken,refreshToken} = await generateAccessAndRefreshToken(user._id);
 
     const loggedInUser = await User.findById(user._id)
-    .select("-password -refreshToken")
+    .select("-password -refreshToken")   //.select() : is a query method. It remove the selected field during find query
 
     const options = {
         httpOnly : true,
@@ -183,7 +184,6 @@ const refreshAccessToken =  asynceHandler(async (req,res) => {
     if(!incomingRefreshToken) {
         throw new ApiError(401,"Unauthorised access")
     }
-    console.log("access raw token")
     try {
         const decodedRefreshToken = jwt.verify(incomingRefreshToken,process.env.REFRESH_TOKEN_SECRET);
         const user = await User.findById(decodedRefreshToken._id)
@@ -192,7 +192,7 @@ const refreshAccessToken =  asynceHandler(async (req,res) => {
         }
         // console.log("user",user)
         // console.log("decodedRefreshToken",incomingRefreshToken)
-        if(incomingRefreshToken !== user?.refreshToken) {
+        if(incomingRefreshToken !== user?.refreshToken) {  //compare these tokens that if incoming refresh token are expire or not
             throw new ApiError(401, "Refresh token is expire or used")
         }
     
@@ -226,7 +226,7 @@ const changeCurrentPassword = asynceHandler(async (req,res) => {
     
     const {oldPassword,newPassword} = req.body;
     console.log("data",req.body)
-    const user = await User.findById(req.user?._id)
+    const user = await User.findById(req.user?._id)  //if we call here database using findByIdAndUpdate  then presave middleware is not trigger
     const isPasswordCorrect = await user.isPasswordCorrect(oldPassword);
 
     if(!isPasswordCorrect) {
@@ -252,7 +252,7 @@ const getCurrentUser = asynceHandler(async (req,res) => {
 })
 
 const updateAccountDetails = asynceHandler(async (req,res) => {
-    console.log("data",req.body)
+    // console.log("data",req.body)
     const {fullName,email} = req.body
     if(!fullName || !email) {
         throw new ApiError(400, "fullName and email are required")
@@ -337,6 +337,132 @@ const updateUserCoverImg = asynceHandler(async (req,res) => {
     )
 })
 
+const getUserChannelProfile = asynceHandler(async (req,res) => {
+    // console.log("data",req.query)
+    // const {username} = req.query
+    const {username} = req.params
+    if(!username.trim()) {
+        throw new ApiError(400,"username is required")
+    }
+
+    const channel = await User.aggregate([  //
+        {
+            $match: {       //it only filter existing document
+                username: username?.toLowerCase()
+            }
+        },
+        {
+            $lookup: {
+                from: "subscriptions",  //which collection(model) are used to join
+                localField: "_id",       //here id from local field and channel from foreignField are must to be matched 
+                foreignField: "channel", 
+                as: "subscribers"           //it create a field called 'subscribers'
+                                            //it is array of objects data type 
+            }
+        },
+        {
+            $lookup: {
+                from: "subscriptions",
+                localField: "_id",
+                foreignField: "subscriber",
+                as: "subscribedTo"
+            }
+        },
+        {
+            $addFields: {    //Adds new field .  It can also overwrite the existing field if we use the same name
+                subscriberCount: {      //name of the new field
+                    $size: "$subscribers"     //$size:counts the number of elements in array
+                },                              //$subscribers: existing fields
+                channelSubscribedToCount: {
+                    $size: "$subscribedTo"
+                },
+                isSubscribed: {
+                    $cond:{
+                        if: {$in: [req.user?._id,"$subscribers.subscriber"]},  //$in:[value,array] it check the value present in array or not
+                        //req.user?._id: id of the currently logged in user 
+                        //$subscribers.subscriber: array of subscriber's id from 'subscribers' array
+                        then: true,
+                        else: false
+                    }
+                }
+            }
+        },
+        {
+            $project: {
+                username: 1,
+                fullName: 1,
+                email: 1,
+                avatar: 1,
+                coverImg: 1,
+                subscriberCount: 1,
+                channelSubscribedToCount: 1,
+                isSubscribed: 1
+            }
+        }
+    ])
+
+    console.log("channel",channel)
+    if(!channel) {
+        throw new ApiError(400,"channel does not exist")
+    }
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200,channel[0],"channel profile data fetched successfully")
+    )
+})
+
+const getUserWatchHistory = asynceHandler(async (req,res) => {
+    const user = await User.aggregate([
+        {
+            $match: {
+                _id: new mongoose.Types.ObjectId(req.user._id)
+            }
+        },
+        {
+            $lookup: {
+                from: "videos",
+                localField:"watchHistory",
+                foreignField: "_id",
+                as: "watchHistory",
+                pipeline: [
+                    {             
+                        $lookup: {      //getting the owner of each videos
+                            from: "users",
+                            localField: "owner",
+                            foreignField: "_id",
+                            as: "owner",
+                            pipeline: [
+                                {     
+                                    $project: {         //to display only essential details of video owner
+                                        username: 1,
+                                        fullName: 1,
+                                        avatar: 1
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        $addFields: {
+                            owner: {     //it create a field owner or overwrite the existing field and return a object bcz lookup return an array
+                                $first: "$owner"       //it return the first index of the owner array which is returned by lookup
+                            } 
+                        }
+                    }
+                ]
+            }
+        }
+    ])
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200,user[0].watchHistory,"user history fetched succefully")
+    )
+})
+
 export {
     registerUser,
     loginUser,
@@ -346,5 +472,7 @@ export {
     getCurrentUser,
     updateAccountDetails,
     updateUserAvatar,
-    updateUserCoverImg
+    updateUserCoverImg,
+    getUserChannelProfile,
+    getUserWatchHistory
 } 

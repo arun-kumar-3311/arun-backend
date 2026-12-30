@@ -26,7 +26,7 @@ const generateAccessAndRefreshToken = async (userId) => {
 const registerUser = asynceHandler( async (req, res) => {
 
     //get user data
-    //validation - not empy
+    //validation - not empty
     //check username and email are unique(check if user is already exist)
     //check for images, check for avatar
     //upload them on cloudinary, avatar
@@ -150,7 +150,6 @@ const loginUser = asynceHandler( async (req,res) => {
     )
 })
 
-
 const logoutUser = asynceHandler(async (req,res) => {
     await User.findByIdAndUpdate(req.user._id,
         {
@@ -268,7 +267,7 @@ const updateAccountDetails = asynceHandler(async (req,res) => {
         {
             new: true
         }
-    ).select("-password")
+    ).select("-password")  //select is a mongoose query not a method
 
     return res
     .status(200)

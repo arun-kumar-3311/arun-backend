@@ -37,5 +37,5 @@ const videoSchema = new Schema(
         }
     },{timestamps: true})
 
-videoSchema.plugin(mongooseAggregatePaginate)
+videoSchema.plugin(mongooseAggregatePaginate)   // it adds the facility pagination(means dividing the large amount of data into small pages instead of displaying all the data at once)
 export const Video  = mongoose.model("Video", videoSchema)

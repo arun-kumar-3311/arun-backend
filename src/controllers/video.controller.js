@@ -4,7 +4,6 @@ import { ApiResponse } from "../utils/ApiResponse.js";
 import { asynceHandler } from "../utils/asyncHandler.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import { authVideoOwner } from "../utils/authOwner.js";
-import { upload } from "../middlewares/multer.middleware.js";
 
 const uploadVideo = asynceHandler( async(req,res) => {
 
@@ -109,10 +108,10 @@ const updateThumbnail = asynceHandler( async(req,res) => {
 
     const thumbnail = await uploadOnCloudinary(thumbnailLocalPath);
 
-    const video = await Video.findByIdAndUpdate(
+    const video = await Video.findOneAndUpdate(
         {
-            _id: req.params.videoId,  //it checks the id value in mongodb collection and id comes from req.params.videoId. ex-_id:123456  it filter the document whose _id is mathed 
-            owner: req.user._id   //it also check the field owner in mongodb video document and req.user._id 
+            _id: req.params.videoId,  //it checks the id value in mongodb collection and id comes from req.params.videoId. ex-_id:123456  it filter the document whose _id is matched 
+            owner: req.user._id   //it also check the field owner in mongodb video document with req.user._id 
         }, //multiple condition works as and to each other {cond1 && cond2}
         {
             $set: {
@@ -135,9 +134,25 @@ const updateThumbnail = asynceHandler( async(req,res) => {
     )
 })
 
+const getUserVideos = asynceHandler( async(req,res) => {
+    
+    const videos = await Video.find({owner: req.user._id})
+    console.log("data",videos)
+    if(videos.length === 0) {
+        throw new ApiError(404,"You does not upload any video")
+    }
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200,videos,"User videos fetched succefully")
+    )
+})
+
 export {
     uploadVideo,
     deleteVideo,
     updateVideo,
-    updateThumbnail
+    updateThumbnail,
+    getUserVideos
 }

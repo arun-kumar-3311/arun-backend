@@ -44,9 +44,14 @@ app.use(cookieParser()) //register the cookie-parser middleware
 
 //import router
 import userRouter from "./routes/user.router.js"
+import videoRouter from "./routes/video.router.js"
+import subscriptionRouter from "./routes/subscription.router.js"
 
 //routes declaration
 app.use("/api/v1/user",userRouter)
+app.use("/api/v1/video",videoRouter)
+app.use("/api/v1/subscription",subscriptionRouter)
+
 
 //http://localhost:8000/api/v1/user/register
 

@@ -32,7 +32,7 @@ const uploadVideo = asynceHandler( async(req,res) => {
         thumbnail: thumbnail.url,
         description,
         title,
-        duration,
+        duration: video.duration,
         views,
         owner:req.user._id
     })
@@ -110,7 +110,7 @@ const updateThumbnail = asynceHandler( async(req,res) => {
 
     const video = await Video.findOneAndUpdate(
         {
-            _id: req.params.videoId,  //it checks the id value in mongodb collection and id comes from req.params.videoId. ex-_id:123456  it filter the document whose _id is matched 
+            _id: req.params.videoId,  //req.params used for route params like:api/v1/update/:videoID. It checks the id value in mongodb collection and id comes from req.params.videoId. ex-_id:123456  it filter the document whose _id is matched 
             owner: req.user._id   //it also check the field owner in mongodb video document with req.user._id 
         }, //multiple condition works as and to each other {cond1 && cond2}
         {
@@ -136,8 +136,13 @@ const updateThumbnail = asynceHandler( async(req,res) => {
 
 const getUserVideos = asynceHandler( async(req,res) => {
     
+    const {page = 1,limit = 10} = req.query  //req.query used for querry parameters like: api/video/?page=1&limit=10
+    console.log("Data",req.query)
     const videos = await Video.find({owner: req.user._id})
-    console.log("data",videos)
+    .sort({createdAt: -1}) // it sort the documents means newest videos first and for oldest first use {createdAt: 1j}
+    .skip(Number(page-1) * Number(limit))  //this formula helps to go to the next page
+    .limit(Number(limit))
+    
     if(videos.length === 0) {
         throw new ApiError(404,"You does not upload any video")
     }
